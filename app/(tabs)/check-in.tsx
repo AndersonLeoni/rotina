@@ -77,8 +77,8 @@ export default function CheckInScreen() {
 const styles = StyleSheet.create({
   dayHeader: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 12, marginTop: -3 },
   kicker: { color: COLORS.teal, fontSize: 9, fontWeight: "900", letterSpacing: 1.4 },
-  dateTitle: { color: COLORS.ink, fontFamily: "serif", fontSize: 18, fontWeight: "700", marginTop: 3, textTransform: "capitalize" },
-  countPill: { paddingHorizontal: 12, paddingVertical: 8, borderRadius: 11, backgroundColor: "#E6EFEC" },
+  dateTitle: { color: COLORS.text, fontFamily: "serif", fontSize: 18, fontWeight: "700", marginTop: 3, textTransform: "capitalize" },
+  countPill: { paddingHorizontal: 12, paddingVertical: 8, borderRadius: 11, backgroundColor: "#243C42" },
   countText: { color: COLORS.teal, fontSize: 11, fontWeight: "800" },
   activityList: { gap: 8 },
   reviewSection: { gap: 12, paddingTop: 3 },

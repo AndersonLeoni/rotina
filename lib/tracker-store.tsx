@@ -1,6 +1,7 @@
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import type { ActivityKey } from "@/lib/study-plan";
+import { calculateGamification, type GamificationStats } from "@/lib/gamification";
 
 const STORAGE_KEY = "ritmo.tracker.v1";
 
@@ -18,20 +19,52 @@ export type WeekProgress = {
   checkIns: Record<string, DailyCheckIn>;
   weeklyReview: string;
 };
+export type Habit = {
+  id: string;
+  name: string;
+  icon: string;
+  color: string;
+  targetDays: number[];
+  createdAt: string;
+  active: boolean;
+};
+export type BookStatus = "Lendo" | "Pausado" | "Concluído";
+export type ReadingBook = {
+  id: string;
+  title: string;
+  author: string;
+  startedAt: string;
+  finishedAt: string;
+  status: BookStatus;
+  notes: string;
+  createdAt: string;
+};
+
 type TrackerData = {
   weeks: Record<string, WeekProgress>;
   course: Record<string, CourseProgress>;
+  habits: Habit[];
+  habitLogs: Record<string, Record<string, boolean>>;
+  books: ReadingBook[];
 };
 
-const EMPTY_DATA: TrackerData = { weeks: {}, course: {} };
+type HabitDraft = Omit<Habit, "createdAt" | "active"> & { createdAt?: string; active?: boolean };
+type BookDraft = Omit<ReadingBook, "createdAt"> & { createdAt?: string };
+
+const EMPTY_DATA: TrackerData = { weeks: {}, course: {}, habits: [], habitLogs: {}, books: [] };
 const EMPTY_WEEK: WeekProgress = { tasks: {}, checkIns: {}, weeklyReview: "" };
 const EMPTY_COURSE: CourseProgress = { status: "Não iniciado", startedAt: "", completedAt: "", minutes: "", notes: "" };
+const isRecord = (value: unknown): value is Record<string, unknown> => Boolean(value) && typeof value === "object" && !Array.isArray(value);
 
-type TrackerContextValue = {
+ type TrackerContextValue = {
   hydrated: boolean;
   storageReady: boolean;
   loadError: string | null;
   saveStatus: "idle" | "saving" | "saved" | "error";
+  habits: Habit[];
+  habitLogs: Record<string, Record<string, boolean>>;
+  books: ReadingBook[];
+  gameStats: GamificationStats;
   getWeek: (weekKey: string) => WeekProgress;
   getCourse: (milestoneId: string) => CourseProgress;
   setTaskDone: (weekKey: string, taskId: string, done: boolean) => void;
@@ -40,6 +73,13 @@ type TrackerContextValue = {
   setCheckInNotes: (weekKey: string, dateKey: string, notes: string) => void;
   setWeeklyReview: (weekKey: string, notes: string) => void;
   updateCourse: (milestoneId: string, change: Partial<CourseProgress>) => void;
+  addHabit: (habit: HabitDraft) => void;
+  updateHabit: (habitId: string, change: Partial<Habit>) => void;
+  removeHabit: (habitId: string) => void;
+  setHabitDone: (dateKey: string, habitId: string, done: boolean) => void;
+  addBook: (book: BookDraft) => void;
+  updateBook: (bookId: string, change: Partial<ReadingBook>) => void;
+  removeBook: (bookId: string) => void;
 };
 
 const TrackerContext = createContext<TrackerContextValue | null>(null);
@@ -57,13 +97,21 @@ export function TrackerProvider({ children }: { children: ReactNode }) {
     AsyncStorage.getItem(STORAGE_KEY)
       .then((saved) => {
         if (!mounted || !saved) return;
-        const parsed = JSON.parse(saved) as Partial<TrackerData>;
-        if (parsed && typeof parsed === "object") {
-          setData({
-            weeks: parsed.weeks && typeof parsed.weeks === "object" ? parsed.weeks : {},
-            course: parsed.course && typeof parsed.course === "object" ? parsed.course : {},
-          });
+        const parsed: unknown = JSON.parse(saved);
+        if (!isRecord(parsed)) return;
+        const habitLogs = isRecord(parsed.habitLogs) ? parsed.habitLogs : {};
+        const validHabitLogs: Record<string, Record<string, boolean>> = {};
+        for (const [dateKey, value] of Object.entries(habitLogs)) {
+          if (!isRecord(value)) continue;
+          validHabitLogs[dateKey] = Object.fromEntries(Object.entries(value).filter((entry): entry is [string, boolean] => typeof entry[1] === "boolean"));
         }
+        setData({
+          weeks: isRecord(parsed.weeks) ? parsed.weeks as Record<string, WeekProgress> : {},
+          course: isRecord(parsed.course) ? parsed.course as Record<string, CourseProgress> : {},
+          habits: Array.isArray(parsed.habits) ? parsed.habits as Habit[] : [],
+          habitLogs: validHabitLogs,
+          books: Array.isArray(parsed.books) ? parsed.books as ReadingBook[] : [],
+        });
       })
       .catch(() => {
         if (mounted) setLoadError("Não foi possível ler os registros locais. Feche e abra o app para tentar novamente; a edição está bloqueada para proteger seus dados.");
@@ -145,10 +193,65 @@ export function TrackerProvider({ children }: { children: ReactNode }) {
     }));
   }, []);
 
+  const addHabit = useCallback((habit: HabitDraft) => {
+    setData((current) => ({
+      ...current,
+      habits: [...current.habits, { ...habit, createdAt: habit.createdAt ?? new Date().toISOString(), active: habit.active ?? true }],
+    }));
+    setSaveStatus("saving");
+  }, []);
+
+  const updateHabit = useCallback((habitId: string, change: Partial<Habit>) => {
+    setData((current) => ({ ...current, habits: current.habits.map((habit) => habit.id === habitId ? { ...habit, ...change } : habit) }));
+    setSaveStatus("saving");
+  }, []);
+
+  const removeHabit = useCallback((habitId: string) => {
+    setData((current) => {
+      const habitLogs = Object.fromEntries(Object.entries(current.habitLogs).map(([dateKey, log]) => {
+        const next = { ...log };
+        delete next[habitId];
+        return [dateKey, next];
+      }));
+      return { ...current, habits: current.habits.filter((habit) => habit.id !== habitId), habitLogs };
+    });
+    setSaveStatus("saving");
+  }, []);
+
+  const setHabitDone = useCallback((dateKey: string, habitId: string, done: boolean) => {
+    setData((current) => {
+      const dayLog = { ...(current.habitLogs[dateKey] ?? {}) };
+      if (done) dayLog[habitId] = true;
+      else delete dayLog[habitId];
+      return { ...current, habitLogs: { ...current.habitLogs, [dateKey]: dayLog } };
+    });
+    setSaveStatus("saving");
+  }, []);
+
+  const addBook = useCallback((book: BookDraft) => {
+    setData((current) => ({ ...current, books: [...current.books, { ...book, createdAt: book.createdAt ?? new Date().toISOString() }] }));
+    setSaveStatus("saving");
+  }, []);
+
+  const updateBook = useCallback((bookId: string, change: Partial<ReadingBook>) => {
+    setData((current) => ({ ...current, books: current.books.map((book) => book.id === bookId ? { ...book, ...change } : book) }));
+    setSaveStatus("saving");
+  }, []);
+
+  const removeBook = useCallback((bookId: string) => {
+    setData((current) => ({ ...current, books: current.books.filter((book) => book.id !== bookId) }));
+    setSaveStatus("saving");
+  }, []);
+
+  const gameStats = useMemo(() => calculateGamification(data), [data]);
   const value = useMemo<TrackerContextValue>(() => ({
     hydrated, storageReady: hydrated && !loadError, loadError, saveStatus,
+    habits: data.habits, habitLogs: data.habitLogs, books: data.books, gameStats,
     getWeek, getCourse, setTaskDone, setTaskNotes, setActivity, setCheckInNotes, setWeeklyReview, updateCourse,
-  }), [hydrated, loadError, saveStatus, getWeek, getCourse, setTaskDone, setTaskNotes, setActivity, setCheckInNotes, setWeeklyReview, updateCourse]);
+    addHabit, updateHabit, removeHabit, setHabitDone, addBook, updateBook, removeBook,
+  }), [hydrated, loadError, saveStatus, data.habits, data.habitLogs, data.books, gameStats, getWeek, getCourse,
+    setTaskDone, setTaskNotes, setActivity, setCheckInNotes, setWeeklyReview, updateCourse,
+    addHabit, updateHabit, removeHabit, setHabitDone, addBook, updateBook, removeBook]);
 
   return <TrackerContext.Provider value={value}>{children}</TrackerContext.Provider>;
 }

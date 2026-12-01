@@ -4,9 +4,10 @@ import { StyleSheet, Text, View } from "react-native";
 import { AppPage, COLORS, CategorySummary, DayRail, EmptyState, InfoBanner, PageHeader, SectionTitle, StorageStatus, Surface, TaskCard, WeekSelector, WeeklyHero } from "@/components/ritmo-ui";
 import { DAYS, STUDY_TASKS, TRAINING_HINTS, type StudyCategory } from "@/lib/study-plan";
 import { addWeeks, dateForDay, formatMinutes, getWeekKey, useTracker } from "@/lib/tracker-store";
+import { GamificationCard } from "@/components/gamification-card";
 
 export default function TodayScreen() {
-  const { storageReady, loadError, getWeek, setTaskDone, setTaskNotes } = useTracker();
+  const { storageReady, loadError, getWeek, setTaskDone, setTaskNotes, gameStats } = useTracker();
   const [anchorDate, setAnchorDate] = useState(() => new Date());
   const [selectedDay, setSelectedDay] = useState(() => (new Date().getDay() + 6) % 7);
   const weekKey = getWeekKey(anchorDate);
@@ -27,6 +28,7 @@ export default function TodayScreen() {
       <StorageStatus />
       <WeekSelector weekKey={weekKey} canGoForward onChange={(amount) => setAnchorDate((current) => addWeeks(current, amount))} />
       <WeeklyHero completedMinutes={completedMinutes} targetMinutes={470} />
+      <GamificationCard stats={gameStats} />
       <View style={styles.categorySection}>
         <SectionTitle title="Carga da semana" detail="plano original" />
         <CategorySummary minutesByCategory={minutesByCategory} />
@@ -69,13 +71,13 @@ const styles = StyleSheet.create({
   selectedDayHeader: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", marginBottom: 8, gap: 10 },
   selectedDayCopy: { flex: 1, gap: 3 },
   dateEyebrow: { color: COLORS.teal, fontSize: 9, fontWeight: "900", letterSpacing: 1.4 },
-  selectedDate: { color: COLORS.ink, fontFamily: "serif", fontSize: 19, fontWeight: "700", textTransform: "capitalize" },
-  durationPill: { backgroundColor: "#F2E3D8", paddingHorizontal: 11, paddingVertical: 7, borderRadius: 11 },
-  durationText: { color: "#9D553F", fontSize: 11, fontWeight: "800" },
-  trainingCard: { gap: 12, backgroundColor: "#FCFBF8" },
+  selectedDate: { color: COLORS.text, fontFamily: "serif", fontSize: 19, fontWeight: "700", textTransform: "capitalize" },
+  durationPill: { backgroundColor: "#3B3040", paddingHorizontal: 11, paddingVertical: 7, borderRadius: 11 },
+  durationText: { color: "#FFD36E", fontSize: 11, fontWeight: "800" },
+  trainingCard: { gap: 12, backgroundColor: "#20253A" },
   trainingHeading: { flexDirection: "row", alignItems: "center", gap: 9 },
-  trainingIcon: { width: 36, height: 36, borderRadius: 12, backgroundColor: "#E6EFEC", alignItems: "center", justifyContent: "center" },
+  trainingIcon: { width: 36, height: 36, borderRadius: 12, backgroundColor: "#243C42", alignItems: "center", justifyContent: "center" },
   trainingKicker: { color: COLORS.muted, fontSize: 8, fontWeight: "800", letterSpacing: 0.8 },
-  trainingTitle: { color: COLORS.ink, fontSize: 12, fontWeight: "700", marginTop: 4, textTransform: "capitalize" },
+  trainingTitle: { color: COLORS.text, fontSize: 12, fontWeight: "700", marginTop: 4, textTransform: "capitalize" },
   loading: { color: COLORS.muted, fontSize: 11, textAlign: "center" },
 });
