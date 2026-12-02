@@ -2,6 +2,7 @@ import { MaterialCommunityIcons } from "@expo/vector-icons";
 import { StyleSheet, Text, View } from "react-native";
 import { AppPage, COLORS, InfoBanner, PageHeader, Surface } from "@/components/ritmo-ui";
 import { ROADMAP } from "@/lib/study-plan";
+import { FutureMap } from "@/components/future-map";
 
 const TRACKS = [
   { key: "course", label: "CURSO.DEV /IA", icon: "head-cog-outline", color: COLORS.teal },
@@ -49,6 +50,7 @@ export default function RoadmapScreen() {
         ))}
       </View>
       <InfoBanner icon="account-check-outline">Critério de avanço: não avançar só porque o mês terminou. Avançar quando conseguir explicar o conceito, demonstrar algo funcionando e registrar dúvidas ou limitações.</InfoBanner>
+      <FutureMap />
       <Text style={styles.footnote}>O cronograma é um horizonte de acompanhamento. O curso.dev /ia não publica uma carga horária total fixa.</Text>
     </AppPage>
   );
