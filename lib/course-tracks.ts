@@ -25,7 +25,7 @@ export const COURSE_TRAILS: Record<StudyTrackKey, CourseTrail> = {
     label: "Espanhol",
     color: "#55D8B6",
     icon: "translate",
-    initialCompleted: 0,
+    initialCompleted: 1,
     stages: [
       { id: "es-silaba-tonica", title: "Minha próxima aula: sílaba tônica e acentuação" },
       { id: "es-separacao-silabica", title: "Separação silábica" },
