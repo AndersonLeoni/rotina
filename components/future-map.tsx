@@ -7,7 +7,7 @@ import { useTracker, type LifeArea, type LifeGoal, type LifeStage } from "@/lib/
 const stages: LifeStage[] = ["Agora–12 meses", "1–3 anos", "3–5 anos", "5+ anos"];
 const areas: LifeArea[] = ["Carreira e formação", "Saúde e bem-estar", "Finanças", "Vida pessoal e projetos"];
 const ideas: Record<LifeStage,string> = {
-  "Agora–12 meses": "Conecte seu plano atual: curso.dev, DIO, Espanhol e projeto prático.",
+  "Agora–12 meses": "Conecte seu plano atual: Espanhol, curso.dev, Python/DIO e projeto prático.",
   "1–3 anos": "Explore especializações, arquitetura, cloud e próximos projetos — escolha o que fizer sentido.",
   "3–5 anos": "Pense em aprofundamento técnico, liderança e equilíbrio de vida, sem prazo rígido.",
   "5+ anos": "Um espaço aberto para a visão de vida que você quiser construir.",

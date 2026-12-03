@@ -28,18 +28,21 @@ export type Habit = {
   createdAt: string;
   active: boolean;
 };
-export type BookStatus = "Lendo" | "Pausado" | "Concluído";
-export type ReadingBook = {
+export type LibraryType = "Livro" | "Série" | "Filme" | "Podcast";
+export type LibraryStatus = "Na lista" | "Em andamento" | "Pausado" | "Concluído";
+export type LibraryItem = {
   id: string;
+  type: LibraryType;
   title: string;
   author: string;
   startedAt: string;
   finishedAt: string;
-  status: BookStatus;
+  status: LibraryStatus;
   notes: string;
   coverUri: string;
   createdAt: string;
 };
+export type ReadingBook = LibraryItem;
 export type LifeStage = "Agora–12 meses" | "1–3 anos" | "3–5 anos" | "5+ anos";
 export type LifeArea = "Carreira e formação" | "Saúde e bem-estar" | "Finanças" | "Vida pessoal e projetos";
 export type LifeGoal = { id: string; stage: LifeStage; area: LifeArea; title: string; deadline: string; resources: string; notes: string; status: "Planejado" | "Em andamento" | "Concluído"; };
@@ -62,11 +65,12 @@ const EMPTY_WEEK: WeekProgress = { tasks: {}, checkIns: {}, weeklyReview: "" };
 const EMPTY_COURSE: CourseProgress = { status: "Não iniciado", startedAt: "", completedAt: "", minutes: "", notes: "" };
 const isRecord = (value: unknown): value is Record<string, unknown> => Boolean(value) && typeof value === "object" && !Array.isArray(value);
 
- type TrackerContextValue = {
+type TrackerContextValue = {
   hydrated: boolean;
   storageReady: boolean;
   loadError: string | null;
   saveStatus: "idle" | "saving" | "saved" | "error";
+  weeks: Record<string, WeekProgress>;
   habits: Habit[];
   habitLogs: Record<string, Record<string, boolean>>;
   books: ReadingBook[];
@@ -115,12 +119,27 @@ export function TrackerProvider({ children }: { children: ReactNode }) {
           if (!isRecord(value)) continue;
           validHabitLogs[dateKey] = Object.fromEntries(Object.entries(value).filter((entry): entry is [string, boolean] => typeof entry[1] === "boolean"));
         }
+        const savedBooks = Array.isArray(parsed.books) ? parsed.books as Array<Omit<Partial<ReadingBook>, "status"> & { status?: string }> : [];
+        const validTypes: string[] = ["Livro", "Série", "Filme", "Podcast"];
+        const validStatuses: string[] = ["Na lista", "Em andamento", "Pausado", "Concluído"];
+        const migratedBooks = savedBooks.map((book, index): ReadingBook => ({
+          id: book.id ?? `legacy-book-${index}`,
+          type: validTypes.includes(book.type ?? "") ? book.type as ReadingBook["type"] : "Livro",
+          title: book.title ?? "Sem título",
+          author: book.author ?? "",
+          startedAt: book.startedAt ?? "",
+          finishedAt: book.finishedAt ?? "",
+          status: book.status === "Lendo" ? "Em andamento" : validStatuses.includes(book.status ?? "") ? book.status as ReadingBook["status"] : "Em andamento",
+          notes: book.notes ?? "",
+          coverUri: book.coverUri ?? "",
+          createdAt: book.createdAt ?? new Date().toISOString(),
+        }));
         setData({
           weeks: isRecord(parsed.weeks) ? parsed.weeks as Record<string, WeekProgress> : {},
           course: isRecord(parsed.course) ? parsed.course as Record<string, CourseProgress> : {},
           habits: Array.isArray(parsed.habits) ? parsed.habits as Habit[] : [],
           habitLogs: validHabitLogs,
-          books: Array.isArray(parsed.books) ? (parsed.books as ReadingBook[]).map((book) => ({ ...book, coverUri: book.coverUri ?? "" })) : [],
+          books: migratedBooks,
           lifeGoals: Array.isArray(parsed.lifeGoals) ? parsed.lifeGoals as LifeGoal[] : [],
         });
       })
@@ -271,11 +290,11 @@ export function TrackerProvider({ children }: { children: ReactNode }) {
 
   const gameStats = useMemo(() => calculateGamification(data), [data]);
   const value = useMemo<TrackerContextValue>(() => ({
-    hydrated, storageReady: hydrated && !loadError, loadError, saveStatus,
+    hydrated, storageReady: hydrated && !loadError, loadError, saveStatus, weeks: data.weeks,
     habits: data.habits, habitLogs: data.habitLogs, books: data.books, lifeGoals: data.lifeGoals, gameStats,
     getWeek, getCourse, setTaskDone, setTaskNotes, setActivity, setCheckInNotes, setWeeklyReview, updateCourse,
     addHabit, updateHabit, removeHabit, setHabitDone, addBook, updateBook, removeBook, addLifeGoal, updateLifeGoal, removeLifeGoal,
-  }), [hydrated, loadError, saveStatus, data.habits, data.habitLogs, data.books, data.lifeGoals, gameStats, getWeek, getCourse,
+  }), [hydrated, loadError, saveStatus, data.weeks, data.habits, data.habitLogs, data.books, data.lifeGoals, gameStats, getWeek, getCourse,
     setTaskDone, setTaskNotes, setActivity, setCheckInNotes, setWeeklyReview, updateCourse,
     addHabit, updateHabit, removeHabit, setHabitDone, addBook, updateBook, removeBook, addLifeGoal, updateLifeGoal, removeLifeGoal]);
 

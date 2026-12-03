@@ -2,7 +2,7 @@ export type GamificationSource = {
   weeks: Record<string, { tasks?: Record<string, { done?: boolean }> }>;
   habits: { id: string }[];
   habitLogs: Record<string, Record<string, boolean>>;
-  books: { status: string }[];
+  books: { status: string; type?: string }[];
 };
 
 export type Achievement = {
@@ -46,8 +46,9 @@ export function calculateGamification(source: GamificationSource): GamificationS
     }
     if (completedThatDay) habitDates.add(day);
   }
-  const completedBooks = source.books.filter((book) => book.status === "Concluído").length;
-  const totalXp = studyCompletions * 10 + habitCompletions * 10 + completedBooks * 50;
+  const completedMedia = source.books.filter((book) => book.status === "Concluído").length;
+  const completedBooks = source.books.filter((book) => book.status === "Concluído" && (!book.type || book.type === "Livro")).length;
+  const totalXp = studyCompletions * 10 + habitCompletions * 10 + completedMedia * 50;
   const level = Math.floor(totalXp / 100) + 1;
   const xpInLevel = totalXp % 100;
 

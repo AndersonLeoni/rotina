@@ -21,11 +21,11 @@ export default function CheckInScreen() {
   const checkedCount = ACTIVITY_ORDER.filter((key) => checkIn.activities[key]).length;
   const fullDate = selectedDate.toLocaleDateString("pt-BR", { weekday: "long", day: "numeric", month: "long" });
 
-  if (!storageReady) return <AppPage><PageHeader eyebrow="consistência também é recuperação" title="Check-in" /><EmptyState icon={loadError ? "database-alert" : "database-sync-outline"} title={loadError ? "Registros indisponíveis" : "Carregando registros"} message={loadError ?? "Aguarde um instante enquanto seus dados locais são recuperados."} /></AppPage>;
+  if (!storageReady) return <AppPage><PageHeader eyebrow="movimento e recuperação" title="Treinos" /><EmptyState icon={loadError ? "database-alert" : "database-sync-outline"} title={loadError ? "Registros indisponíveis" : "Carregando registros"} message={loadError ?? "Aguarde um instante enquanto seus dados locais são recuperados."} /></AppPage>;
 
   return (
     <AppPage>
-      <PageHeader eyebrow="consistência também é recuperação" title="Check-in" subtitle="Registre o treino real, sua energia e os ajustes que fizeram diferença." />
+      <PageHeader eyebrow="consistência também é recuperação" title="Treinos" subtitle="Registre o treino real, sua energia e os ajustes que fizeram diferença." />
       <StorageStatus />
       <WeekSelector weekKey={weekKey} canGoForward onChange={(amount) => setAnchorDate((current) => addWeeks(current, amount))} />
       <DayRail weekKey={weekKey} selectedDay={selectedDay} onSelect={setSelectedDay} />

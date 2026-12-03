@@ -2,12 +2,13 @@ import { useState } from "react";
 import { MaterialCommunityIcons } from "@expo/vector-icons";
 import { StyleSheet, Text, View } from "react-native";
 import { AppPage, COLORS, CategorySummary, DayRail, EmptyState, InfoBanner, PageHeader, SectionTitle, StorageStatus, Surface, TaskCard, WeekSelector, WeeklyHero } from "@/components/ritmo-ui";
-import { DAYS, STUDY_TASKS, TRAINING_HINTS, type StudyCategory } from "@/lib/study-plan";
-import { addWeeks, dateForDay, formatMinutes, getWeekKey, useTracker } from "@/lib/tracker-store";
 import { GamificationCard } from "@/components/gamification-card";
+import { COURSE_TRAILS, getStageIndexBeforeTask } from "@/lib/course-tracks";
+import { DAYS, STUDY_TASKS, TRAINING_HINTS, type StudyCategory, type StudyTask } from "@/lib/study-plan";
+import { addWeeks, dateForDay, formatMinutes, getWeekKey, useTracker } from "@/lib/tracker-store";
 
 export default function TodayScreen() {
-  const { storageReady, loadError, getWeek, setTaskDone, setTaskNotes, gameStats } = useTracker();
+  const { storageReady, loadError, weeks, getWeek, setTaskDone, setTaskNotes, gameStats } = useTracker();
   const [anchorDate, setAnchorDate] = useState(() => new Date());
   const [selectedDay, setSelectedDay] = useState(() => (new Date().getDay() + 6) % 7);
   const weekKey = getWeekKey(anchorDate);
@@ -20,17 +21,36 @@ export default function TodayScreen() {
   const dateTitle = selectedDate.toLocaleDateString("pt-BR", { weekday: "long", day: "numeric", month: "long" });
   const totalSelected = dayTasks.reduce((sum, task) => sum + task.minutes, 0);
 
-  if (!storageReady) return <AppPage><PageHeader eyebrow="seu ritmo, dia a dia" title="Hoje" /><EmptyState icon={loadError ? "database-alert" : "database-sync-outline"} title={loadError ? "Registros indisponíveis" : "Carregando registros"} message={loadError ?? "Aguarde um instante enquanto seus dados locais são recuperados."} /></AppPage>;
+  const taskForToday = (task: StudyTask): StudyTask => {
+    if (!task.trackKey) return task;
+    const trail = COURSE_TRAILS[task.trackKey];
+    const stageIndex = getStageIndexBeforeTask(weeks, task.trackKey, weekKey, task.day, task.id);
+    const stage = trail.stages[stageIndex];
+    if (!stage) {
+      return {
+        ...task,
+        title: `${trail.label} · prática contínua`,
+        focus: "As etapas compartilhadas já foram registradas. Use esta sessão para revisar ou praticar; novos módulos podem ser incluídos depois.",
+      };
+    }
+    return {
+      ...task,
+      title: `${trail.label} · ${stage.title}`,
+      focus: `Etapa ${stageIndex + 1} de ${trail.stages.length}. Ao concluir esta sessão e marcar o check-in, o próximo ponto acende no Roadmap.`,
+    };
+  };
+
+  if (!storageReady) return <AppPage><PageHeader eyebrow="seu ritmo, dia a dia" title="Check-in" /><EmptyState icon={loadError ? "database-alert" : "database-sync-outline"} title={loadError ? "Registros indisponíveis" : "Carregando registros"} message={loadError ?? "Aguarde um instante enquanto seus dados locais são recuperados."} /></AppPage>;
 
   return (
     <AppPage>
-      <PageHeader eyebrow="seu ritmo, dia a dia" title="Hoje" subtitle="Formação e movimento, no seu próprio compasso." />
+      <PageHeader eyebrow="check-in diário de estudos" title="Check-in" subtitle="Espanhol, curso.dev e Python no mesmo plano semanal." />
       <StorageStatus />
       <WeekSelector weekKey={weekKey} canGoForward onChange={(amount) => setAnchorDate((current) => addWeeks(current, amount))} />
       <WeeklyHero completedMinutes={completedMinutes} targetMinutes={470} />
       <GamificationCard stats={gameStats} />
       <View style={styles.categorySection}>
-        <SectionTitle title="Carga da semana" detail="plano original" />
+        <SectionTitle title="Carga da semana" detail="7h50 no total" />
         <CategorySummary minutesByCategory={minutesByCategory} />
       </View>
       <DayRail weekKey={weekKey} selectedDay={selectedDay} onSelect={setSelectedDay} />
@@ -45,11 +65,11 @@ export default function TodayScreen() {
         {dayTasks.length > 0 ? dayTasks.map((task) => {
           const progress = week.tasks[task.id];
           return (
-            <TaskCard key={task.id} task={task} done={Boolean(progress?.done)} notes={progress?.notes ?? ""}
+            <TaskCard key={task.id} task={taskForToday(task)} done={Boolean(progress?.done)} notes={progress?.notes ?? ""}
               onToggle={() => setTaskDone(weekKey, task.id, !progress?.done)}
               onNotesChange={(notes) => setTaskNotes(weekKey, task.id, notes)} />
           );
-        }) : <EmptyState icon="weather-night" title="Um dia para respirar" message="A sexta-feira fica reservada ao descanso dos estudos. Seus registros de treino continuam no Check-in." />}
+        }) : <EmptyState icon="weather-night" title="Um dia para respirar" message="A sexta-feira fica reservada ao descanso dos estudos. Seus registros esportivos continuam em Treinos." />}
       </View>
       <Surface style={styles.trainingCard}>
         <View style={styles.trainingHeading}>
@@ -79,5 +99,4 @@ const styles = StyleSheet.create({
   trainingIcon: { width: 36, height: 36, borderRadius: 12, backgroundColor: "#243C42", alignItems: "center", justifyContent: "center" },
   trainingKicker: { color: COLORS.muted, fontSize: 8, fontWeight: "800", letterSpacing: 0.8 },
   trainingTitle: { color: COLORS.text, fontSize: 12, fontWeight: "700", marginTop: 4, textTransform: "capitalize" },
-  loading: { color: COLORS.muted, fontSize: 11, textAlign: "center" },
 });
