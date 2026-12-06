@@ -2,13 +2,13 @@
 
 ## Objetivo
 
-Aplicativo Android em português para acompanhar formação, check-ins esportivos, hábitos e consumo de conteúdo, preservando o histórico local. A carga semanal de formação permanece exatamente **7h50**: Espanhol 3h20, curso.dev 2h, Python/DIO 1h, Projeto prático 30 min e Liderança/arquitetura 1h. A agenda esportiva continua como referência da planilha; carga, intensidade e distribuição seguem a periodização atual e as orientações do treinador.
+Aplicativo Android em português para acompanhar formação, check-ins esportivos, hábitos e consumo de conteúdo, preservando o histórico local. A nova rotina padrão tem **8h20 (500 min)**: Espanhol 3h20, curso.dev 2h, Python/DIO 2h e Liderança/arquitetura 1h. Projeto prático/Investigation Hub é desenvolvido dentro de uma sessão de curso.dev ou Python e não soma minutos extras. A agenda esportiva continua independente; carga, intensidade e distribuição seguem a periodização atual e as orientações do treinador.
 
 ## Comportamento e navegação
 
 A navegação inferior tem cinco destinos: **Check-in** (rotina de estudos), **Treinos** (registro esportivo), **Roadmap**, **Hábitos** e **Biblioteca**. A guia isolada Curso.dev é removida; o caminho antigo redireciona ao Roadmap. Espanhol, curso.dev e Python/DIO ficam centralizados no check-in semanal, com conclusão e notas por tarefa. A tela Treinos mantém os registros esportivos.
 
-- **Check-in de estudos:** conservar seleção de semana/dia, agenda, IDs, tempos, conclusão e notas individuais. Manter três sessões de Espanhol de 60 min e revisão de 20 min; duas sessões curso.dev de 60 min; Python/DIO 60 min; Projeto prático 30 min; Liderança/arquitetura 60 min. Os títulos refletem a próxima etapa; a revisão curta não conclui capítulo.
+- **Check-in de estudos:** conservar seleção de semana/dia, agenda, IDs, tempos, conclusão e notas individuais. A grade padrão tem Espanhol em três sessões de 60 min mais revisão de 20 min; curso.dev em duas sessões de 60 min; Python/DIO em duas sessões de 60 min (aula na quinta e prática no sábado); Liderança/arquitetura em uma sessão de 60 min. Não criar uma sessão separada de Projeto prático. Manter acessíveis os check-ins e notas antigos dessa tarefa sem incluí-los na nova meta semanal. Os títulos refletem a próxima etapa; a revisão curta não conclui capítulo.
 - **Etapas informadas de Espanhol:** Minha próxima aula — sílaba tônica e acentuação; separação silábica; Módulo 03 — aula -1 introdução; saludos e presentaciones; biografia; família; rotina diária; aspectos físicos. A primeira aula deve iniciar como concluída, então a próxima parada é “Separação silábica”. Não criar fases posteriores até o usuário fornecê-las.
 - **Etapas informadas de Python/DIO:** Ambiente de desenvolvimento; Configuração do ambiente; Primeiro programa. Não criar módulos posteriores.
 - **Curso.dev:** usar somente os 11 itens visíveis na referência enviada, organizados por circuito/volta; os dois primeiros estão concluídos inicialmente. “Impactando uma pessoa (Desafio)” é a próxima etapa e deve ficar nitidamente pendente até o usuário concluir o check-in correspondente. Sinalizar que a trilha oficial está em construção e não inventar conteúdo futuro.
@@ -19,7 +19,7 @@ A navegação inferior tem cinco destinos: **Check-in** (rotina de estudos), **T
 
 ## Persistência e compatibilidade
 
-Usar Expo Router, React Native, TypeScript, NativeWind, AsyncStorage e `ritmo.tracker.v1`. Preservar formato semanal, tarefas/notas, check-ins esportivos/revisão semanal, progresso antigo de curso.dev, hábitos, livros/capas e mapa de futuro. Acrescentar tipo de conteúdo ao formato atual de livros com migração default para Livro; não apagar dados. O progresso das novas trilhas é derivado das tarefas concluídas no histórico semanal, sem servidor, cadastro ou conexão.
+Usar Expo Router, React Native, TypeScript, NativeWind e AsyncStorage. A primeira atualização mantém `ritmo.tracker.v1` e todos os IDs/registros existentes; a tarefa antiga de Projeto prático permanece consultável como histórica, sem contabilização na nova rotina. Nas próximas fases, adotar migração versionada validada para `ritmo.tracker.v2`, backup/restauração antes da migração e compatibilidade offline, sem apagar dados em caso de falha. O progresso das trilhas continua derivado das tarefas concluídas enquanto a rotina e as trilhas atuais não forem substituídas pelos modelos editáveis.
 
 ## Estrutura principal
 
@@ -44,3 +44,7 @@ Manter a linguagem escura, esportiva e editorial já aprovada: azul-noite/grafit
 - Não publicar automaticamente; checkpoint é separado da publicação.
 - Não executar build nativo Android no Sandbox. APK/AAB são iniciados pelo usuário no Dashboard; informar se não houve teste físico/build.
 - Não presumir etapas de curso ou metas pessoais além do que o usuário informou e da referência visual.
+
+## Evolução planejada aberta
+
+Depois de atualizar a carga semanal padrão, evoluir em etapas para: gerenciador de atividades recorrentes/editáveis e ocorrências com histórico imutável; trilhas de estudo abertas e editáveis; ciclo anual estendível e metas mensais; painéis semanais/mensais/anuais de planejado versus realizado; rotina esportiva independente e editável; migração versionada com exportação/restauração local. Preservar uso offline, notas e histórico em todas as fases. Não iniciar build Android dentro do Sandbox: o APK atualizado depende da ação de build pessoal no Dashboard após o checkpoint.

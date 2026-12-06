@@ -29,12 +29,12 @@ describe("trilhas derivadas dos check-ins", () => {
     expect(getStageIndexBeforeTask(weeks, "cursodev", "2026-12-07", 5, "sab-cursodev-2")).toBe(3);
   });
 
-  it("preserva a carga semanal de 7h50 e as parcelas planejadas", () => {
-    expect(STUDY_TASKS.reduce((total, task) => total + task.minutes, 0)).toBe(470);
+  it("mantém a carga semanal de 8h20 e as parcelas do novo cronograma", () => {
+    expect(STUDY_TASKS.reduce((total, task) => total + task.minutes, 0)).toBe(500);
     expect(CATEGORIES.espanhol.minutes).toBe(200);
     expect(CATEGORIES.cursodev.minutes).toBe(120);
-    expect(CATEGORIES.dio.minutes).toBe(60);
-    expect(CATEGORIES.projeto.minutes).toBe(30);
+    expect(CATEGORIES.dio.minutes).toBe(120);
+    expect(CATEGORIES.projeto.minutes).toBe(0);
     expect(CATEGORIES.lideranca.minutes).toBe(60);
   });
 });

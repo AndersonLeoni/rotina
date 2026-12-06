@@ -104,7 +104,7 @@ export function WeeklyHero({ completedMinutes, targetMinutes }: { completedMinut
         </View>
         <View style={styles.heroBadge}>
           <MaterialCommunityIcons name="book-open-page-variant" size={18} color={COLORS.text} />
-          <Text style={styles.heroBadgeText}>7h50</Text>
+          <Text style={styles.heroBadgeText}>{formatMinutes(targetMinutes)}</Text>
         </View>
       </View>
       <View style={styles.heroTrack}>
@@ -121,7 +121,7 @@ export function WeeklyHero({ completedMinutes, targetMinutes }: { completedMinut
 export function CategorySummary({ minutesByCategory }: { minutesByCategory: Record<StudyCategory, number> }) {
   return (
     <View style={styles.categoryList}>
-      {(Object.keys(CATEGORIES) as StudyCategory[]).map((key) => {
+      {(Object.keys(CATEGORIES) as StudyCategory[]).filter((key) => CATEGORIES[key].minutes > 0).map((key) => {
         const category = CATEGORIES[key];
         const done = minutesByCategory[key] ?? 0;
         const ratio = Math.min(done / category.minutes, 1);
